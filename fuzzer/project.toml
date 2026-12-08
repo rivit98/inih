@@ -1,0 +1,14 @@
+# inih - settings for the AFL++ toolkit (every key: project.toml.example).
+PROJECT_NAME = "inih"
+HARNESS_DIR = "src/fuzz"
+FLAG_PREFIX_BYTES = 4
+
+# At most two AFL workers on this machine.
+FUZZ_MAX_JOBS = 2
+
+TC_HELP = "the group test_main or one test case (test_parse_string, test_parse_stream, test_parse_file, test_inireader, test_inireader_alt)"
+
+# The harness is C++ (INIReader): no msan variants - MSAN without an
+# MSAN-built libc++ reports every libstdc++ read as uninitialized.
+FUZZ_VARIANTS = ["fast", "asan", "cmplog", "lsan", "laf", "sand-asan", "cov", "repro"]
+TRIAGE_VARIANTS = ["asan", "lsan", "fast"]

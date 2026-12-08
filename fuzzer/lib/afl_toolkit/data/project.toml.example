@@ -1,0 +1,73 @@
+# fuzzer/project.toml - everything about this project the toolkit needs.
+#
+# Every key is optional; the value shown is the default. The environment wins
+# over this file for one run (JOBS=8 ./fuzz run), and an unknown key is
+# reported, so a typo does not go unnoticed. Relative paths are relative to
+# the repository root.
+
+# Names the campaign dir (../fuzz/<name>), tmux session and containers.
+# Default: the repository directory's name.
+#PROJECT_NAME = "myproject"
+
+# The harness: a CMake project building the fuzz, fuzz2 and fuzz_cov targets.
+# afl-toolkit install puts the template there.
+#HARNESS_DIR = "src/fuzz"
+
+# afl-fuzz -x: default is the first *.dict in HARNESS_DIR; "none" for no -x.
+#DICT = "src/fuzz/myproject.dict"
+
+# Bytes the harness takes off the front of every input as its flag seed.
+# 0 for a harness that hands the whole input to the target.
+#FLAG_PREFIX_BYTES = 4
+
+# afl-fuzz -a for the plans' FMT token: text or binary. Per seed group in the
+# [GROUP_FORMAT] table at the end.
+#FUZZ_FORMAT = "text"
+
+# Cap on the number of lanes, whatever the core count (0: one per physical core).
+#FUZZ_MAX_JOBS = 0
+
+# The variants ./fuzz build knows (and builds with no arguments). Drop the
+# msan ones for C++ targets: MSAN without an MSAN-built libc++ reports every
+# libstdc++ read as uninitialized.
+#FUZZ_VARIANTS = ["fast", "asan", "cmplog", "msan", "lsan", "laf", "sand-asan", "sand-msan", "cov", "repro", "repro-msan"]
+#FUZZ_VARIANTS = ["fast", "asan", "cmplog", "lsan", "laf", "sand-asan", "cov", "repro"]   # C++
+
+# What ./fuzz triage replays by default (each only if built).
+#TRIAGE_VARIANTS = ["asan", "msan", "lsan", "fast", "sand-msan"]
+
+# Extra cmake arguments for every variant (the harness also gets
+# -DFUZZ_VARIANT=<variant>). In the environment: one shell-quoted string.
+#FUZZ_CMAKE_ARGS = []
+
+# ./fuzz run -h: what TC= can name.
+#TC_HELP = "a group (test_main) or one test case (test_parse)"
+
+# Timeouts, ms: native lanes, sanitizer lanes (TIMEOUT_SAN), MSAN (TIMEOUT_MSAN).
+#TIMEOUT_FAST = 2000
+#TIMEOUT_SAN = 5000
+#TIMEOUT_MSAN = 10000
+
+# afl-fuzz -G (max input length), and the cap on any single allocation, MB.
+#FUZZ_MAX_LEN = 4000
+#FUZZ_MEM_MB = 2048
+
+# auto | host | docker, and the image of the docker backend.
+#FUZZ_BACKEND = "auto"
+#FUZZ_IMAGE = "aflplusplus/aflplusplus:stable"
+
+# Campaign state, outside the repo so `git clean` never eats a campaign.
+#FUZZ_DIR = "../fuzz/myproject"
+
+# The campaign dir on remote hosts (grab, status IP...), reached as root@IP.
+#REMOTE_CAMPAIGN_DIR = "/root/fuzz/myproject"
+
+# status: refresh interval (s) and health thresholds.
+#REFRESH = 600
+#MIN_STABILITY = 85
+#STALE_INSTANCE = 120
+#STALE_FIND = 7200
+
+# afl-fuzz -a per seed group; groups not named get FUZZ_FORMAT.
+#[GROUP_FORMAT]
+#binary = "binary"

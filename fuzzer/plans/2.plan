@@ -1,0 +1,23 @@
+# 2.plan - two lanes (FUZZ_MAX_JOBS=2), tuned for inih.
+#
+# Approach
+#   inih's parser compares single characters ('[', ']', '=', ':', ';', '#',
+#   whitespace, the BOM) - the dictionary already holds every token, so
+#   CMPLOG/RedQueen has little to solve, and the 4-byte flag seed goes
+#   through splitmix64, which it cannot invert anyway. The second core goes
+#   to full ASAN+UBSAN instead: SAND only re-runs inputs that raise coverage,
+#   while an off-by-one read in the line buffer often does not.
+#     - main: the sync hub, native speed, deterministic stage, dictionary,
+#       SAND ASAN oracle; the harness's own oracles abort in every lane
+#     - asan: sanitizers on every exec, explore strategy
+#   No MSAN: the harness is C++ (FUZZ_VARIANTS in project.toml).
+#
+# What every flag and variable does: README.md, "Plan parameters".
+# Line format and tokens: README.md, "Plans". Every lane but main also gets -S <name> -z.
+#
+# name       | variant | afl-fuzz args                                         | env
+
+# Sync hub: -M, deterministic stage, AFL_FINAL_SYNC=1 so ./fuzz cmin reads one queue.
+main         | fast    | -x DICT -a FMT -w ASAN_ORACLE                         | AFL_FINAL_SYNC=1
+# Full ASAN+UBSAN on every exec; -P explore keeps it on new paths.
+asan         | asan    | -P explore -x DICT -a FMT -t TIMEOUT_SAN              |

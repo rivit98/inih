@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# AFL++ campaign toolkit v2 - one entry point for the whole campaign.
+#
+#   ./fuzz <command> [options]      ./fuzz help, ./fuzz <command> -h
+#
+# The toolkit is Python (fuzzer/lib/afl_toolkit, standard library only); this
+# wrapper only finds a Python 3.14+ and hands over. FUZZ_PYTHON picks the
+# interpreter. Installed by afl-toolkit install - edit the toolkit, not this.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+lib="$here/fuzzer/lib"
+[[ -d "$lib/afl_toolkit" ]] || {
+  echo "fuzz: $lib/afl_toolkit is missing - re-run afl-toolkit install" >&2
+  exit 1
+}
+
+py="${FUZZ_PYTHON:-}"
+if [[ -z "$py" ]]; then
+  for candidate in python3.14 python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1 &&
+      "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 14))' 2>/dev/null; then
+      py="$candidate"
+      break
+    fi
+  done
+fi
+[[ -n "$py" ]] || {
+  echo "fuzz: needs Python 3.14 or newer (set FUZZ_PYTHON to one)" >&2
+  exit 1
+}
+
+export FUZZ_ROOT="$here/fuzzer"
+export FUZZ_PROG="${FUZZ_PROG:-./fuzz}"
+# PYTHONPATH is ours alone, and -P keeps the current directory off sys.path,
+# so a stray afl_toolkit/ wherever ./fuzz is run from is never imported.
+export PYTHONPATH="$lib"
+exec "$py" -P -m afl_toolkit "$@"

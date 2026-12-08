@@ -1,0 +1,21 @@
+# 2.plan - two lanes: a laptop, a shared box, or FUZZ_MAX_JOBS=2.
+#
+# Approach
+#   Two cores keep the two lanes that matter most:
+#     - main: the sync hub, native speed, deterministic stage, dictionary,
+#       and SAND oracles (ASAN+UBSAN, MSAN when built) so memory errors are
+#       still caught at near-native throughput
+#     - cmplogat: RedQueen input-to-state solving - the way past multi-byte
+#       compares (keywords, tags, magic values)
+#   A full asan lane is left out: SAND on both lanes covers most of what it
+#   finds, and at ~1/5 native speed it would cost half the campaign.
+#
+# What every flag and variable does: README.md, "Plan parameters".
+# Line format and tokens: README.md, "Plans". Every lane but main also gets -S <name> -z.
+#
+# name       | variant | afl-fuzz args                                         | env
+
+# Sync hub: -M, deterministic stage, AFL_FINAL_SYNC=1 so ./fuzz cmin reads one queue.
+main         | fast    | -x DICT -w ASAN_ORACLE -w MSAN_ORACLE                 | AFL_FINAL_SYNC=1
+# RedQueen with arithmetic and transform solving; skips the seeds (CMPLOG_ONLY_NEW).
+cmplogat     | fast    | -c CMPLOG -l 2AT -x DICT -a FMT -w ASAN_ORACLE        | AFL_CMPLOG_ONLY_NEW=1

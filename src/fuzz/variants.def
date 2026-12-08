@@ -1,0 +1,53 @@
+/* inih configurations compiled into every harness binary: one copy of ini.c
+ * per line, its public symbols prefixed with the name (variant.c), so one
+ * campaign covers all of them and the flag seed picks one per test case.
+ *
+ * Format (CMakeLists.txt parses these lines, main.cpp includes the file):
+ *   V(name, DEFINE=number ...)
+ * V_ALT_PREFIXES=<n> swaps in another comment prefix set (variant.c):
+ *   1 ";#!" / ";#"   2 "" / ""   3 "[=;" / "=:]"   4 ";" / " \t;"
+ * Only lines starting with "V(" count: "// V(...)" disables one (CMake reads
+ * the lines, not C comments, so a block comment does not).
+ *
+ * Campaign 1 used the first 12 lines; it plateaued with every reachable ini.c
+ * line covered. Campaign 2 (2026-12-07) ran only the lines after them, the
+ * combinations campaign 1 never built. All are enabled now. Sizes stop at
+ * the smallest valid ones: INI_MAX_LINE / INI_INITIAL_ALLOC=1 (reads
+ * line[-1], hangs without realloc) and INI_MAX_SECTION / INI_MAX_NAME=0
+ * (zero-size arrays) are invalid configurations, not bugs, and stay out.
+ * INIReader on a non-default ini.c is inireader_alt.cpp
+ * (test_inireader_alt). */
+
+/* campaign 1 */
+V(defaults, )
+V(single, INI_ALLOW_MULTILINE=0)
+V(no_inline, INI_ALLOW_INLINE_COMMENTS=0 INI_ALLOW_BOM=0)
+V(tiny, INI_MAX_LINE=8 INI_MAX_SECTION=4 INI_MAX_NAME=4)
+V(stop_lineno, INI_STOP_ON_FIRST_ERROR=1 INI_HANDLER_LINENO=1)
+V(no_value_sect, INI_ALLOW_NO_VALUE=1 INI_CALL_HANDLER_ON_NEW_SECTION=1 INI_HANDLER_LINENO=1)
+V(no_value_single, INI_ALLOW_NO_VALUE=1 INI_ALLOW_MULTILINE=0 INI_ALLOW_INLINE_COMMENTS=0)
+V(alt_prefixes, V_ALT_PREFIXES=1 INI_MAX_LINE=40 INI_MAX_NAME=16)
+V(heap, INI_USE_STACK=0 INI_MAX_LINE=20 INI_INITIAL_ALLOC=20)
+V(heap_realloc, INI_USE_STACK=0 INI_ALLOW_REALLOC=1 INI_INITIAL_ALLOC=3 INI_MAX_LINE=20)
+V(heap_alloc, INI_USE_STACK=0 INI_ALLOW_REALLOC=1 INI_CUSTOM_ALLOCATOR=1 INI_INITIAL_ALLOC=2 INI_MAX_LINE=64 INI_STOP_ON_FIRST_ERROR=1 INI_HANDLER_LINENO=1)
+V(heap_big_initial, INI_USE_STACK=0 INI_ALLOW_REALLOC=1 INI_CUSTOM_ALLOCATOR=1 INI_INITIAL_ALLOC=300 INI_MAX_LINE=100)
+
+/* smallest valid line buffers (2): stack, heap, heap + realloc */
+V(line2, INI_MAX_LINE=2)
+V(heap2, INI_USE_STACK=0 INI_INITIAL_ALLOC=2 INI_MAX_LINE=2)
+V(realloc2, INI_USE_STACK=0 INI_ALLOW_REALLOC=1 INI_INITIAL_ALLOC=2 INI_MAX_LINE=5)
+/* 1-byte section / name buffers (the smallest valid), section callback on */
+V(names1, INI_MAX_SECTION=1 INI_MAX_NAME=1 INI_CALL_HANDLER_ON_NEW_SECTION=1 INI_ALLOW_NO_VALUE=1)
+/* no-value lines into a heap buffer and a truncated prev_name */
+V(no_value_heap, INI_ALLOW_NO_VALUE=1 INI_USE_STACK=0 INI_ALLOW_REALLOC=1 INI_CUSTOM_ALLOCATOR=1 INI_INITIAL_ALLOC=4 INI_MAX_LINE=48 INI_MAX_NAME=2)
+V(no_value_heap_single, INI_ALLOW_NO_VALUE=1 INI_ALLOW_MULTILINE=0 INI_USE_STACK=0 INI_INITIAL_ALLOC=24 INI_MAX_LINE=24 INI_MAX_NAME=3)
+/* section callback with a truncated section and stop-on-error */
+V(new_section_stop, INI_CALL_HANDLER_ON_NEW_SECTION=1 INI_STOP_ON_FIRST_ERROR=1 INI_HANDLER_LINENO=1 INI_MAX_SECTION=2 INI_MAX_LINE=32)
+/* comment prefix sets: empty, overlapping the parser's delimiters, whitespace */
+V(prefix_empty, V_ALT_PREFIXES=2 INI_ALLOW_NO_VALUE=1)
+V(prefix_delims, V_ALT_PREFIXES=3 INI_ALLOW_NO_VALUE=1 INI_CALL_HANDLER_ON_NEW_SECTION=1 INI_MAX_LINE=40)
+V(prefix_space, V_ALT_PREFIXES=4 INI_USE_STACK=0 INI_ALLOW_REALLOC=1 INI_INITIAL_ALLOC=3 INI_MAX_LINE=40 INI_MAX_NAME=4)
+/* also the parser behind INIReaderAlt (inireader_alt.cpp): section callback
+ * (ValueHandler's name == NULL), NULL values, heap + realloc and its -2,
+ * truncated sections / names. INI_HANDLER_LINENO must stay 0 here. */
+V(inireader_alt, INI_ALLOW_NO_VALUE=1 INI_CALL_HANDLER_ON_NEW_SECTION=1 INI_USE_STACK=0 INI_ALLOW_REALLOC=1 INI_INITIAL_ALLOC=4 INI_MAX_LINE=64 INI_MAX_SECTION=3 INI_MAX_NAME=3)
